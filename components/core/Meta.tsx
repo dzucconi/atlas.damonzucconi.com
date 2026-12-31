@@ -1,17 +1,6 @@
-import { gql } from "urql";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { FC } from "react";
-
-export const META_IMAGE_FRAGMENT = gql`
-  fragment Meta_image on Image {
-    meta: resized(width: 1200, height: 630) {
-      urls {
-        src: _1x
-      }
-    }
-  }
-`;
 
 type MetaProps = {
   /* ~60 characters */
@@ -25,7 +14,7 @@ type MetaProps = {
 export const Meta: FC<MetaProps> = ({
   title: _title,
   description = "",
-  image = "",
+  image,
 }) => {
   const router = useRouter();
   const url = `https://atlas.damonzucconi.com${router.asPath}`;
@@ -41,14 +30,14 @@ export const Meta: FC<MetaProps> = ({
       <meta property="og:type" content="website" />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
-      <meta property="og:image" content={image}></meta>
+      {image && <meta property="og:image" content={image} />}
 
       {/* Twitter */}
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:url" content={url} />
-      <meta name="twitter:image" content={image}></meta>
+      {image && <meta name="twitter:image" content={image} />}
     </Head>
   );
 };

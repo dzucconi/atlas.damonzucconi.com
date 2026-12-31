@@ -1,0 +1,246 @@
+:root {
+  color-scheme: light dark;
+  --inset: 0rem;
+  --external: light-dark(#0000d9, #1c8bf2);
+}
+
+@media (min-width: 48em) {
+  :root {
+    --inset: 0.25rem;
+  }
+}
+
+@media (min-width: 62em) {
+  :root {
+    --inset: 0.75rem;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: var(--iris-font);
+  background: var(--iris-background);
+  color: var(--iris-primary);
+}
+
+main {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: var(--inset);
+  display: flex;
+  flex-direction: column;
+}
+
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  z-index: 2;
+}
+
+.menu-trigger {
+  flex: 1;
+}
+.menu-trigger[data-state="open"] svg {
+  transform: rotate(180deg);
+}
+.collection {
+  gap: 0.75rem;
+}
+.thumbnails {
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.pagination .page-number {
+  flex: 1;
+  padding-inline: 0.25rem;
+}
+
+@media (max-width: 47.999em) {
+  .pagination .page-number:not([aria-current]) {
+    display: none;
+  }
+  .pagination > * {
+    padding-inline: min(var(--iris-px), 5vw);
+  }
+}
+
+.bottom-nav {
+  position: sticky;
+  bottom: calc(var(--inset) + env(safe-area-inset-bottom));
+  z-index: 1;
+  margin-bottom: env(safe-area-inset-bottom);
+  backdrop-filter: blur(0.5rem);
+}
+
+.bottom-nav .pagination > :not(:active) {
+  background: color-mix(in srgb, var(--iris-background) 65%, transparent);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 1px solid;
+  border-radius: 4px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.text-preview,
+.miniatures {
+  mask-image: linear-gradient(to top, transparent, black 33%);
+}
+
+.text-preview {
+  border-color: var(--iris-hint);
+  white-space: pre-wrap;
+  padding: 0.25rem 0.5rem;
+}
+
+.link-preview {
+  color: var(--external);
+  justify-content: flex-end;
+}
+
+.link-preview > span {
+  border-top: 1px solid;
+}
+.attachment-preview {
+  color: var(--iris-secondary);
+}
+.attachment-preview > span {
+  border-bottom: 1px solid;
+}
+.link-preview > span,
+.attachment-preview > span,
+.collection-preview {
+  padding: 0.5rem 0.75rem;
+}
+.count {
+  color: var(--iris-secondary);
+  margin-bottom: 0.5rem;
+}
+.miniatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  overflow: hidden;
+}
+
+.miniatures > span {
+  aspect-ratio: 1;
+  overflow: hidden;
+  font-size: 0.25rem;
+  color: var(--iris-secondary);
+}
+
+.miniatures > :not([data-type="Image"]) {
+  border: 1px solid;
+  padding: 0.25rem;
+}
+.miniatures > [data-type="Link"] {
+  color: var(--external);
+}
+.miniatures > [data-type="Collection"] {
+  color: var(--iris-primary);
+}
+.miniatures > :not([data-type="Image"]) > span {
+  background: currentColor;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+@media (min-width: 48em) {
+  .detail {
+    justify-content: center;
+  }
+}
+.original {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.text-body {
+  max-width: 65ch;
+  white-space: pre-wrap;
+  padding: 0.75rem;
+}
+.inline-page {
+  gap: 4rem;
+}
+.inline-page .text-body {
+  font-size: 1.5rem;
+}
+.inline-page > div > dl {
+  max-width: 65ch;
+}
+.inline-page .text-body {
+  box-sizing: border-box;
+}
+.url {
+  overflow-wrap: anywhere;
+}
+.attachment {
+  width: min(100%, 18.75rem);
+  margin: auto;
+}
+
+.slideshow {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: color-mix(
+    in srgb,
+    var(--iris-primary) 10%,
+    var(--iris-background)
+  );
+  color: var(--iris-primary);
+}
+
+.frame {
+  flex: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--iris-background);
+  overflow: hidden;
+}
+
+@media (min-width: 30em) {
+  .frame {
+    margin: 3rem;
+    border-radius: 0.5rem;
+  }
+}
+
+.slide-image {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.slide-image > span,
+.slide-image img {
+  height: 100%;
+  object-fit: contain;
+}
+.slide-controls {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  inset-inline: 1rem;
+  opacity: 0.75;
+}
+.slide-controls:hover,
+.slide-controls:focus-within {
+  opacity: 1;
+}

@@ -1,14 +1,11 @@
-overwrite: true
 schema: "https://atlas.auspic.es/graph/a460ff84-66e8-4380-aeab-8c0ff0155ddb"
-documents:
-  - pages/**/*.tsx
-  - components/**/*.tsx
+documents: lib/atlas.graphql
 generates:
-  generated/graphql.tsx:
+  generated/graphql.ts:
     plugins:
-      - typescript
       - typescript-operations
-      - typescript-urql
+      - typed-document-node
     config:
-      withHooks: true
-      dedupeOperationSuffix: true
+      useTypeImports: true
+      scalars:
+        JSON: Record<string, unknown>

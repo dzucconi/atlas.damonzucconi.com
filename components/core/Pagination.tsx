@@ -1,137 +1,61 @@
-import React, { FC, useEffect } from "react";
-import Link, { LinkProps } from "next/link";
-import {
-  Page as _Page,
-  PageProps as _PageProps,
-  Pagination as _Pagination,
-  PaginationPage,
-  PaginationProps,
-  Stack,
-  usePagination as _usePagination,
-} from "@auspices/eos";
-import { usePagination } from "../../lib/usePagination";
+import { Button, ButtonLink, Joined } from "@auspices/iris";
+import { navigate } from "../../lib/navigate";
 
-export const Pagination: React.FC<PaginationProps & { href: string }> = ({
-  total,
-  page,
-  per,
-  href,
-  ...rest
-}) => {
-  const { current, head, leftSurrounding, rightSurrounding, tail, totalPages } =
-    _usePagination({
-      currentPage: page,
-      per,
-      total,
-    });
+export type PaginationProps = {
+  page: number;
+  per: number;
+  total: number;
+  href: string;
+};
 
-  const { setTotal } = usePagination();
+// Keep Atlas’s first/last shortcuts and collapse surrounding pages on phones.
+export function Pagination({ page, per, total, href }: PaginationProps) {
+  const last = Math.ceil(total / per);
+  if (last <= 1) return null;
 
-  useEffect(() => setTotal(total), [setTotal, total]);
-
-  if (totalPages <= 1) return null;
-
-  return (
-    <Stack direction="horizontal" {...rest}>
-      <Stack direction="horizontal">
-        {head.map((page) => {
-          return (
-            <Page
-              key={page.label}
-              href={{
-                pathname: href,
-                query: { page: page.page, per },
-              }}
-              {...page}
-            />
-          );
-        })}
-      </Stack>
-
-      {leftSurrounding.map((page) => {
-        return (
-          <Page
-            key={page.label}
-            href={{
-              pathname: href,
-              query: { page: page.page, per },
-            }}
-            display={["none", "none", "block"]}
-            {...page}
-          />
-        );
-      })}
-
-      <Page
-        href={{
-          pathname: href,
-          query: { page, per },
-        }}
-        {...current}
+  function control(
+    target: number,
+    label: string,
+    text: string,
+    numbered = false,
+  ) {
+    const current = numbered && target === page;
+    const props = {
+      "aria-label": label,
+      className: numbered ? "page-number" : undefined,
+      children: text,
+    };
+    return target < 1 || target > last || target === page ? (
+      <Button
+        key={label}
+        {...props}
+        disabled
+        aria-current={current ? "page" : undefined}
       />
+    ) : (
+      <ButtonLink
+        key={label}
+        {...props}
+        onClick={navigate}
+        href={`${href}?page=${target}&per=${per}`}
+      />
+    );
+  }
 
-      {rightSurrounding.map((page) => {
-        return (
-          <Page
-            key={page.label}
-            href={{
-              pathname: href,
-              query: { page: page.page, per },
-            }}
-            display={["none", "none", "block"]}
-            {...page}
-          />
-        );
-      })}
-
-      <Stack direction="horizontal">
-        {tail.map((page) => {
-          return (
-            <Page
-              key={page.label}
-              href={{
-                pathname: href,
-                query: { page: page.page, per },
-              }}
-              {...page}
-            />
-          );
-        })}
-      </Stack>
-    </Stack>
-  );
-};
-
-type PageProps = PaginationPage &
-  Omit<_PageProps, "onClick" | "children"> & {
-    onClick?(page: number): void;
-    href: LinkProps["href"];
-  };
-
-const Page: FC<PageProps> = ({
-  page,
-  label,
-  disabled,
-  tabIndex,
-  onClick,
-  ...rest
-}) => {
-  const handleClick = () => {
-    if (!onClick) return;
-
-    onClick(page);
-  };
-
+  const firstVisible = Math.max(1, Math.min(page, last) - 3);
+  const lastVisible = Math.min(last, page + 3);
   return (
-    <_Page
-      as={Link}
-      key={page}
-      onClick={handleClick}
-      disabled={disabled}
-      tabIndex={tabIndex}
-      {...rest}
-    >
-      {label}
-    </_Page>
+    <nav aria-label="Pagination">
+      <Joined className="pagination">
+        {control(1, "First page", "A")}
+        {control(page - 1, "Previous page", "←")}
+        {Array.from({ length: lastVisible - firstVisible + 1 }, (_, i) => {
+          const n = firstVisible + i;
+          return control(n, `Page ${n} of ${last}`, String(n), true);
+        })}
+        {control(page + 1, "Next page", "→")}
+        {control(last, "Last page", "Ω")}
+      </Joined>
+    </nav>
   );
-};
+}

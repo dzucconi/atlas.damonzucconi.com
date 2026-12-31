@@ -1,37 +1,17 @@
-import { Cell, Split, Stack } from "@auspices/eos";
-import { FC } from "react";
+import { DefinitionList } from "@auspices/iris";
 
-interface MetadataProps {
-  metadata: Record<string, string>;
+export function Metadata({ metadata }: { metadata: Record<string, unknown> }) {
+  const definitions = Object.entries(metadata ?? {}).map(([term, value]) => {
+    const definition = value == null ? "" : String(value);
+    const href = /^https?:\/\//i.test(definition)
+      ? definition
+      : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(definition)
+        ? `mailto:${definition}`
+        : undefined;
+    return { term, definition, href };
+  });
+
+  return definitions.length ? (
+    <DefinitionList size="small" definitions={definitions} />
+  ) : null;
 }
-
-export const Metadata: FC<MetadataProps> = ({ metadata }) => {
-  if (Object.keys(metadata).length === 0) return null;
-
-  return (
-    <Stack>
-      {Object.entries(metadata).map(([term, definition]) => {
-        const isLink = definition.startsWith("http");
-        const isEmail = /.+\@.+\..+/g.test(definition);
-
-        return (
-          <Split key={term}>
-            <Cell height="100%" alignItems="flex-start" variant="small">
-              {term}
-            </Cell>
-
-            <Cell
-              height="100%"
-              alignItems="flex-start"
-              variant="small"
-              {...(isEmail ? { as: "a", href: `mailto:${definition}` } : {})}
-              {...(isLink ? { as: "a", href: definition } : {})}
-            >
-              {definition}
-            </Cell>
-          </Split>
-        );
-      })}
-    </Stack>
-  );
-};
