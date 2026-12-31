@@ -251,7 +251,7 @@ main {
 
 @media (min-width: 30em) {
   .frame {
-    margin: 3rem;
+    margin: 50px;
     border-radius: 0.5rem;
   }
 }
@@ -259,22 +259,72 @@ main {
 .slide-image {
   position: absolute;
   inset: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
   background-size: cover;
   background-position: center;
 }
 
-.slide-image > span,
-.slide-image img {
+.slide-image .iris-image,
+.slide-image img:not(.iris-preview) {
   height: 100%;
   object-fit: contain;
 }
-.slide-controls {
-  position: absolute;
-  top: max(1rem, env(safe-area-inset-top));
-  inset-inline: 1rem;
-  opacity: 0.75;
+.frame > a {
+  z-index: 1;
 }
-.slide-controls:hover,
-.slide-controls:focus-within {
-  opacity: 1;
+.slide-tap {
+  position: absolute;
+  inset: 0 50% 0 0;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.slide-tap + .slide-tap {
+  inset: 0 0 0 50%;
+}
+.iris-plain.slide-tap:focus-visible {
+  position: absolute;
+  outline-offset: -3px;
+}
+.slide-progress {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 1.25rem;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 55%), transparent);
+  pointer-events: none;
+}
+.slide-progress button {
+  flex: 1;
+  height: 1.5rem;
+  padding-inline: 1px;
+  pointer-events: auto;
+}
+.slide-track {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--iris-primary) 45%, transparent);
+}
+.slide-track > span {
+  display: block;
+  height: 100%;
+  background: var(--iris-primary);
+}
+.slide-fill {
+  transform-origin: left;
+  animation: slide-fill 5s linear both;
+}
+@keyframes slide-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }

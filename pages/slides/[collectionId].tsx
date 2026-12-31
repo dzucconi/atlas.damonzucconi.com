@@ -1,4 +1,3 @@
-import { Joined, Slider, Toggle } from "@auspices/iris";
 import { useRouter } from "next/router";
 import { useDeferredValue, useState } from "react";
 import { useQuery } from "urql";
@@ -29,7 +28,8 @@ function Slideshow({ id }: { id: string }) {
 
   const { contents, counts, title } = data.root.collection;
   const total = counts.contents;
-  const current = contents[displayedIndex % PAGE_SIZE];
+  const offset = (page - 1) * PAGE_SIZE;
+  const current = contents[displayedIndex - offset];
 
   return (
     <div className="slideshow" data-iris-theme="dark">
@@ -39,30 +39,16 @@ function Slideshow({ id }: { id: string }) {
           <Slide
             key={current.id}
             entity={current.entity}
-            paused={paused || total <= 1 || displayedIndex !== index}
-            onNext={() => setIndex((index + 1) % total)}
+            index={displayedIndex}
+            offset={offset}
+            count={contents.length}
+            total={total}
+            paused={paused || displayedIndex !== index}
+            onTogglePause={() => setPaused((value) => !value)}
+            onChange={(target) => setIndex((target + total) % total)}
           />
         ) : (
           <span>No slides available</span>
-        )}
-        {total > 1 && (
-          <Joined size="small" className="slide-controls">
-            <Slider
-              label="Figure"
-              min={1}
-              max={total}
-              value={[index + 1]}
-              readout={`${index + 1} / ${total}`}
-              onValueChange={([value]) => setIndex(value - 1)}
-            />
-            <Toggle
-              pressed={paused}
-              onPressedChange={setPaused}
-              aria-label="Pause slideshow"
-            >
-              {paused ? "Play" : "Pause"}
-            </Toggle>
-          </Joined>
         )}
       </div>
     </div>
