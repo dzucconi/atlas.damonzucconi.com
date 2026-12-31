@@ -42,6 +42,9 @@ main {
 .menu-trigger {
   flex: 1;
 }
+.menu-trigger svg {
+  flex-shrink: 0;
+}
 .menu-trigger[data-state="open"] svg {
   transform: rotate(180deg);
 }
@@ -175,11 +178,20 @@ main {
   background: currentColor;
 }
 
+.detail-nav > :first-child {
+  max-width: 35%;
+}
+.detail-arrows {
+  flex-shrink: 0;
+}
+
 .detail {
   display: flex;
   flex-direction: column;
   align-items: center;
   flex: 1;
+  /* Match the collection gap plus Iris FileLink's 2px and preview's 4px. */
+  padding-block: calc(var(--iris-py) + 6px);
 }
 @media (min-width: 48em) {
   .detail {

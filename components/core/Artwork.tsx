@@ -3,8 +3,10 @@ import type {
   PreviewFragment,
   RenditionFragment,
 } from "../../generated/graphql";
+import { renditionSource } from "../../lib/rendition";
 
-type ArtworkProps = PreviewFragment & {
+type ArtworkProps = {
+  placeholder?: PreviewFragment["placeholder"];
   resized: RenditionFragment;
   alt: string;
   lazy?: boolean;
@@ -18,14 +20,12 @@ export function Artwork({
   lazy,
   indicator,
 }: ArtworkProps) {
-  const { width, height, urls } = resized;
   return (
     <Image
-      src={urls._1x}
-      srcSet={`${urls._2x} 2x, ${urls._3x} 3x`}
-      placeholder={placeholder.urls._1x}
-      width={width}
-      height={height}
+      {...renditionSource(resized)}
+      placeholder={placeholder?.urls._1x}
+      width={resized.width}
+      height={resized.height}
       alt={alt}
       loading={lazy ? "lazy" : "eager"}
       indicator={indicator}

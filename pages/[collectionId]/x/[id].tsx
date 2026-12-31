@@ -1,5 +1,6 @@
 import { Button, ButtonLink, Icon, Joined, Truncate } from "@auspices/iris";
 import { useRouter } from "next/router";
+import { useEffect } from "react";
 import { useQuery } from "urql";
 import { ActionMenu } from "../../../components/core/ActionMenu";
 import { Artwork } from "../../../components/core/Artwork";
@@ -12,6 +13,7 @@ import {
   type CollectionContentQuery,
 } from "../../../generated/graphql";
 import { navigate } from "../../../lib/navigate";
+import { usePreloadNeighbor } from "../../../lib/usePreloadNeighbor";
 
 type Content = CollectionContentQuery["root"]["collection"]["content"];
 
@@ -43,14 +45,53 @@ export default function Show() {
     variables: { collectionId, id: String(query.id) },
     pause: !isReady,
   });
+  const content = data?.root.collection.content;
+  const decodedNext = usePreloadNeighbor(collectionId, content?.next?.id);
+  const decodedPrevious = usePreloadNeighbor(
+    collectionId,
+    content?.previous?.id,
+  );
 
-  if (error || !data) return <Loading failed={!!error} />;
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent) {
+      if (
+        !["ArrowLeft", "ArrowRight", "Escape"].includes(event.key) ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable ||
+            event.target.closest('input, textarea, select, [role="menu"]')))
+      )
+        return;
 
-  const { title, content } = data.root.collection;
+      const link = document.querySelector<HTMLAnchorElement>(
+        `.detail-nav a[aria-keyshortcuts="${event.key}"]`,
+      );
+      if (!link) return;
+      event.preventDefault();
+      link.click();
+    }
+
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, []);
+
+  if (error || !data || !content) return <Loading failed={!!error} />;
+
+  const { title } = data.root.collection;
   const { metadata, entity, next, previous } = content;
+  const preloaded =
+    entity.__typename === "Image" &&
+    [decodedNext, decodedPrevious].includes(entity.resized.urls._1x);
   const action = actionFor(entity);
 
-  function neighbor(item: Content["next"], label: string, arrow: string) {
+  function neighbor(item: Content["next"], key: "ArrowLeft" | "ArrowRight") {
+    const label = key === "ArrowLeft" ? "Previous item" : "Next item";
+    const arrow = key === "ArrowLeft" ? "←" : "→";
     if (!item)
       return (
         <Button disabled aria-label={label}>
@@ -61,6 +102,7 @@ export default function Show() {
     return (
       <ButtonLink
         aria-label={label}
+        aria-keyshortcuts={key}
         href={`/${collectionId}/x/${item.id}`}
         onClick={navigate}
       >
@@ -76,8 +118,9 @@ export default function Show() {
         image={entity.__typename === "Image" ? entity.meta.urls._1x : undefined}
       />
       <Joined direction="vertical">
-        <Joined direction="responsive">
+        <Joined className="detail-nav">
           <ButtonLink
+            aria-keyshortcuts="Escape"
             href={`/${collectionId}?index=${content.position}`}
             onClick={navigate}
           >
@@ -85,10 +128,10 @@ export default function Show() {
             <Truncate>{title}</Truncate>
           </ButtonLink>
           <ActionMenu title={entity.name} actions={[action]} />
-        </Joined>
-        <Joined equal>
-          {neighbor(previous, "Previous item", "←")}
-          {neighbor(next, "Next item", "→")}
+          <Joined className="detail-arrows">
+            {neighbor(previous, "ArrowLeft")}
+            {neighbor(next, "ArrowRight")}
+          </Joined>
         </Joined>
         <Metadata metadata={metadata} />
       </Joined>
@@ -102,7 +145,7 @@ export default function Show() {
           >
             <Artwork
               resized={entity.resized}
-              placeholder={entity.placeholder}
+              placeholder={preloaded ? undefined : entity.placeholder}
               alt={entity.name}
               indicator
             />
