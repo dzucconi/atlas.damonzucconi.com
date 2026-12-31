@@ -45,7 +45,10 @@ function Slideshow({ id }: { id: string }) {
             total={total}
             paused={paused || displayedIndex !== index}
             onTogglePause={() => setPaused((value) => !value)}
-            onChange={(target) => setIndex((target + total) % total)}
+            onSelect={setIndex}
+            onStep={(step) =>
+              setIndex((pending) => (pending + step + total) % total)
+            }
           />
         ) : (
           <span>No slides available</span>

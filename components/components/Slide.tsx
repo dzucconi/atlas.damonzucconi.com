@@ -12,7 +12,8 @@ type SlideProps = {
   total: number;
   paused: boolean;
   onTogglePause: () => void;
-  onChange: (index: number) => void;
+  onSelect: (index: number) => void;
+  onStep: (step: number) => void;
 };
 
 export function Slide({
@@ -23,7 +24,8 @@ export function Slide({
   total,
   paused,
   onTogglePause,
-  onChange,
+  onSelect,
+  onStep,
 }: SlideProps) {
   const [ready, setReady] = useState(entity.__typename !== "Image");
   const [holding, setHolding] = useState(false);
@@ -34,16 +36,16 @@ export function Slide({
     if (event.metaKey || event.altKey || event.ctrlKey) return;
     switch (event.key) {
       case "ArrowLeft":
-        onChange(index - 1);
+        onStep(-1);
         break;
       case "ArrowRight":
-        onChange(index + 1);
+        onStep(1);
         break;
       case "Home":
-        onChange(0);
+        onSelect(0);
         break;
       case "End":
-        onChange(total - 1);
+        onSelect(total - 1);
         break;
       case " ":
         if (!event.repeat) onTogglePause();
@@ -87,7 +89,7 @@ export function Slide({
                   event.detail === 0 ||
                   event.timeStamp - pressedAt.current < 250
                 ) {
-                  onChange(index + step);
+                  onStep(step);
                 }
               }}
             />
@@ -101,7 +103,7 @@ export function Slide({
                   aria-label={`Figure ${target + 1}`}
                   aria-current={target === index ? "step" : undefined}
                   tabIndex={-1}
-                  onClick={() => onChange(target)}
+                  onClick={() => onSelect(target)}
                 >
                   <span className="slide-track">
                     {target < index && <span />}
@@ -112,7 +114,7 @@ export function Slide({
                           animationPlayState:
                             paused || holding || hidden ? "paused" : "running",
                         }}
-                        onAnimationEnd={() => onChange(index + 1)}
+                        onAnimationEnd={() => onStep(1)}
                       />
                     )}
                   </span>
