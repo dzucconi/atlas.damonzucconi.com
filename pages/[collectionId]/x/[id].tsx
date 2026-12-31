@@ -12,7 +12,6 @@ import {
   type CollectionContentQuery,
 } from "../../../generated/graphql";
 import { navigate } from "../../../lib/navigate";
-import { usePagination } from "../../../lib/usePagination";
 
 type Content = CollectionContentQuery["root"]["collection"]["content"];
 
@@ -39,7 +38,6 @@ function actionFor(entity: Content["entity"]) {
 export default function Show() {
   const { query, isReady } = useRouter();
   const collectionId = String(query.collectionId);
-  const { page, per } = usePagination();
   const [{ data, error }] = useQuery({
     query: CollectionContentDocument,
     variables: { collectionId, id: String(query.id) },
@@ -60,11 +58,10 @@ export default function Show() {
         </Button>
       );
 
-    const target = Math.floor(item.position / per) + 1;
     return (
       <ButtonLink
         aria-label={label}
-        href={`/${collectionId}/x/${item.id}?page=${target}&per=${per}`}
+        href={`/${collectionId}/x/${item.id}`}
         onClick={navigate}
       >
         {arrow}
@@ -81,7 +78,7 @@ export default function Show() {
       <Joined direction="vertical">
         <Joined direction="responsive">
           <ButtonLink
-            href={`/${collectionId}?page=${page}&per=${per}`}
+            href={`/${collectionId}?index=${content.position}`}
             onClick={navigate}
           >
             <Icon name="left" />

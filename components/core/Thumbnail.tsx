@@ -8,21 +8,14 @@ type ThumbnailProps = {
   collectionId: string;
   contentId: number;
   entity: ThumbnailFragment;
-  page: number;
-  per: number;
 };
 
-export function Thumbnail({
-  collectionId,
-  contentId,
-  entity,
-  page,
-  per,
-}: ThumbnailProps) {
-  const href = `/${collectionId}/x/${contentId}?page=${page}&per=${per}`;
+export function Thumbnail({ collectionId, contentId, entity }: ThumbnailProps) {
+  const href = `/${collectionId}/x/${contentId}`;
   const { label } = entity;
   switch (entity.__typename) {
-    case "Image":
+    case "Image": {
+      const { width, height } = entity.thumb;
       return (
         <FileLink
           href={href}
@@ -30,14 +23,22 @@ export function Thumbnail({
           label={label}
           meta={`${entity.width}×${entity.height}`}
         >
-          <Artwork
-            resized={entity.thumb}
-            placeholder={entity.placeholder}
-            alt=""
-            lazy
-          />
+          <span
+            style={{
+              width: `${Math.min(1, width / height) * 100}%`,
+              maxWidth: width,
+            }}
+          >
+            <Artwork
+              resized={entity.thumb}
+              placeholder={entity.placeholder}
+              alt=""
+              lazy
+            />
+          </span>
         </FileLink>
       );
+    }
     case "Text":
       return (
         <FileLink href={href} onClick={navigate} label={label}>

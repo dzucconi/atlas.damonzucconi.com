@@ -10,7 +10,7 @@ export function CollectionHeader({
   pagination,
 }: {
   collection: CollectionInfoFragment;
-  pagination: PaginationProps;
+  pagination?: PaginationProps;
 }) {
   const { key, title, slug, metadata } = collection;
   const actions = [
@@ -28,7 +28,7 @@ export function CollectionHeader({
       <Meta title={title} />
       <Joined direction="vertical">
         <ActionMenu title={title} actions={actions} />
-        <Pagination {...pagination} />
+        {pagination && <Pagination {...pagination} />}
         <Metadata metadata={metadata} />
       </Joined>
     </>

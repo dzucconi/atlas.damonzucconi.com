@@ -9,11 +9,21 @@ fragment CollectionInfo on Collection {
   }
 }
 
-query Collection($id: ID!, $page: Int!, $per: Int!) {
+query Collection($id: ID!) {
   root: object {
     ... on Collection {
       collection(id: $id) {
         ...CollectionInfo
+      }
+    }
+  }
+}
+
+query GridPage($id: ID!, $page: Int!, $per: Int!) {
+  root: object {
+    ... on Collection {
+      collection(id: $id) {
+        id
         contents(page: $page, per: $per) {
           id
           entity {
@@ -117,13 +127,12 @@ query CollectionContent($collectionId: ID!, $id: ID!) {
         title
         content(id: $id) {
           id
+          position
           next {
             id
-            position
           }
           previous {
             id
-            position
           }
           metadata
           entity {
