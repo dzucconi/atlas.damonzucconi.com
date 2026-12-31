@@ -34,15 +34,17 @@ export function CollectionGrid({ home = false }: { home?: boolean }) {
   );
 }
 
-// Keep just the last grid's measurements for Back, without retaining its DOM.
-let previousGrid: { path: string; snapshot: GridStateSnapshot } | undefined;
+// Keep recent Back/Forward positions without retaining any tile DOM.
+const gridSnapshots = new Map<string, GridStateSnapshot>();
+const MAX_SNAPSHOTS = 50;
 
 function VirtualGrid({ id, total }: { id: string; total: number }) {
   const { query, asPath } = useRouter();
   const [per] = useState(gridPageSize);
-  const [restore] = useState(() =>
-    previousGrid?.path === asPath ? previousGrid.snapshot : null,
-  );
+  // Capture the Pages Router history key before navigating away. A fresh
+  // visit to the same URL should still start at the requested item.
+  const [entry] = useState<string>(() => window.history.state?.key ?? asPath);
+  const [restore] = useState(() => gridSnapshots.get(entry) ?? null);
 
   // Older links address a page. Detail views return to an exact item.
   const legacy = usePagination(per < 9 ? 12 : per);
@@ -86,7 +88,12 @@ function VirtualGrid({ id, total }: { id: string; total: number }) {
       initialTopMostItemIndex={restore ? 0 : Math.min(start, total - 1)}
       restoreStateFrom={restore}
       stateChanged={(snapshot) => {
-        previousGrid = { path: asPath, snapshot };
+        gridSnapshots.delete(entry);
+        gridSnapshots.set(entry, snapshot);
+        if (gridSnapshots.size > MAX_SNAPSHOTS) {
+          const oldest = gridSnapshots.keys().next().value;
+          if (oldest !== undefined) gridSnapshots.delete(oldest);
+        }
       }}
       rangeChanged={({ startIndex }) => {
         firstVisible.current = startIndex;
