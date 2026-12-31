@@ -1,294 +1,163 @@
-import {
-  Box,
-  Button,
-  Caret,
-  Cell,
-  Dropdown,
-  HTML,
-  PaneOption,
-  ResponsiveImage,
-  Stack,
-  Truncate,
-} from "@auspices/eos";
-import Link from "next/link";
+import { Button, ButtonLink, Icon, Joined, Truncate } from "@auspices/iris";
 import { useRouter } from "next/router";
-import { FC } from "react";
-import { gql } from "urql";
+import { useEffect } from "react";
+import { useQuery } from "urql";
+import { ActionMenu } from "../../../components/core/ActionMenu";
+import { Artwork } from "../../../components/core/Artwork";
 import { Loading } from "../../../components/core/Loading";
-import { Meta, META_IMAGE_FRAGMENT } from "../../../components/core/Meta";
-import { useCollectionContentQuery } from "../../../generated/graphql";
-import { simpleFormat } from "../../../lib/simpleFormat";
-import { withUrql } from "../../../lib/urql";
-import { usePagination } from "../../../lib/usePagination";
+import { Meta } from "../../../components/core/Meta";
 import { Metadata } from "../../../components/core/Metadata";
+import { TextBody } from "../../../components/core/TextBody";
+import {
+  CollectionContentDocument,
+  type CollectionContentQuery,
+} from "../../../generated/graphql";
+import { navigate } from "../../../lib/navigate";
+import { usePreloadNeighbor } from "../../../lib/usePreloadNeighbor";
 
-const Show: FC = () => {
-  const {
-    query: { collectionId, id },
-    isReady,
-  } = useRouter();
+type Content = CollectionContentQuery["root"]["collection"]["content"];
 
-  const [{ data, fetching, error }] = useCollectionContentQuery({
-    variables: { collectionId: `${collectionId}`, id: `${id}` },
+function actionFor(entity: Content["entity"]) {
+  switch (entity.__typename) {
+    case "Image":
+      return {
+        href: entity.url,
+        label: `original (@${entity.width}×${entity.height})`,
+      };
+    case "Text":
+      return {
+        href: `https://www.google.com/search?q=${encodeURIComponent(entity.body)}`,
+        label: `search for ${entity.name}`,
+      };
+    case "Collection":
+      return { href: `/${entity.slug}`, label: "open collection" };
+    case "Attachment":
+    case "Link":
+      return { href: entity.url, label: "open original" };
+  }
+}
+
+export default function Show() {
+  const { query, isReady } = useRouter();
+  const collectionId = String(query.collectionId);
+  const [{ data, error }] = useQuery({
+    query: CollectionContentDocument,
+    variables: { collectionId, id: String(query.id) },
     pause: !isReady,
   });
+  const content = data?.root.collection.content;
+  const decodedNext = usePreloadNeighbor(collectionId, content?.next?.id);
+  const decodedPrevious = usePreloadNeighbor(
+    collectionId,
+    content?.previous?.id,
+  );
 
-  const { page, per } = usePagination();
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent) {
+      if (
+        !["ArrowLeft", "ArrowRight", "Escape"].includes(event.key) ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable ||
+            event.target.closest('input, textarea, select, [role="menu"]')))
+      )
+        return;
 
-  if (error) {
-    throw error;
+      const link = document.querySelector<HTMLAnchorElement>(
+        `.detail-nav a[aria-keyshortcuts="${event.key}"]`,
+      );
+      if (!link) return;
+      event.preventDefault();
+      link.click();
+    }
+
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, []);
+
+  if (error || !data || !content) return <Loading failed={!!error} />;
+
+  const { title } = data.root.collection;
+  const { metadata, entity, next, previous } = content;
+  const preloaded =
+    entity.__typename === "Image" &&
+    [decodedNext, decodedPrevious].includes(entity.resized.urls._1x);
+  const action = actionFor(entity);
+
+  function neighbor(item: Content["next"], key: "ArrowLeft" | "ArrowRight") {
+    const label = key === "ArrowLeft" ? "Previous item" : "Next item";
+    const arrow = key === "ArrowLeft" ? "←" : "→";
+    if (!item)
+      return (
+        <Button disabled aria-label={label}>
+          {arrow}
+        </Button>
+      );
+
+    return (
+      <ButtonLink
+        aria-label={label}
+        aria-keyshortcuts={key}
+        href={`/${collectionId}/x/${item.id}`}
+        onClick={navigate}
+      >
+        {arrow}
+      </ButtonLink>
+    );
   }
-
-  if (fetching || !data) {
-    return <Loading />;
-  }
-
-  const {
-    root: {
-      collection: {
-        title,
-        content: { metadata, entity, next, previous },
-      },
-    },
-  } = data;
 
   return (
     <>
       <Meta
         title={title}
-        {...(entity.__typename === "Image"
-          ? { image: entity.meta.urls.src }
-          : {})}
+        image={entity.__typename === "Image" ? entity.meta.urls._1x : undefined}
       />
-
-      <Stack spacing={0} flex={1}>
-        <Stack>
-          <Stack direction={["vertical", "vertical", "horizontal"]}>
-            <Box width={["100%", "100%", "auto"]}>
-              {/* FIXME: */}
-              {/* @ts-ignore */}
-              <Button
-                as={Link}
-                href={{ pathname: `/${collectionId}`, query: { page, per } }}
-                width="100%"
-              >
-                <Caret direction="left" mr={3} />
-
-                {title}
-              </Button>
-            </Box>
-
-            <Dropdown
-              label={({ open, ...rest }) => (
-                <Button width="100%" {...rest}>
-                  <Truncate title={entity.name}>{entity.name}</Truncate>
-
-                  <Caret ml={3} direction={open ? "up" : "down"} />
-                </Button>
-              )}
-              flex={1}
-              zIndex={2}
-            >
-              {(() => {
-                switch (entity.__typename) {
-                  case "Image":
-                    return (
-                      <PaneOption
-                        as="a"
-                        href={entity.originalUrl}
-                        target="_blank"
-                      >
-                        original (@{entity.width}×{entity.height})
-                      </PaneOption>
-                    );
-
-                  case "Text":
-                    return (
-                      <PaneOption
-                        as="a"
-                        href={`https://www.google.com/search?q=${entity.body}`}
-                        target="_blank"
-                      >
-                        search for {entity.name}
-                      </PaneOption>
-                    );
-
-                  default:
-                    return null;
-                }
-              })()}
-            </Dropdown>
-          </Stack>
-
-          <Stack direction="horizontal">
-            <Box flex={1}>
-              {previous ? (
-                // FIXME:
-                // @ts-ignore
-                <Button
-                  as={Link}
-                  href={{
-                    pathname: `/${collectionId}/x/${previous.id}`,
-                    query: { page, per },
-                  }}
-                  width="100%"
-                >
-                  ←
-                </Button>
-              ) : (
-                <Button width="100%" disabled>
-                  ←
-                </Button>
-              )}
-            </Box>
-
-            <Box flex={1}>
-              {next ? (
-                // FIXME:
-                // @ts-ignore
-                <Button
-                  as={Link}
-                  href={{
-                    pathname: `/${collectionId}/x/${next.id}`,
-                    query: { page, per },
-                  }}
-                  width="100%"
-                >
-                  →
-                </Button>
-              ) : (
-                <Button width="100%" disabled>
-                  →
-                </Button>
-              )}
-            </Box>
-          </Stack>
-
-          <Metadata metadata={metadata} />
-        </Stack>
-
-        <Box
-          display="flex"
-          width="100%"
-          alignItems="center"
-          justifyContent={["flex-start", "flex-start", "center"]}
-          flexDirection="column"
-          flex={1}
-        >
-          {(() => {
-            switch (entity.__typename) {
-              case "Image":
-                return (
-                  <Box
-                    display="flex"
-                    width="100%"
-                    justifyContent="center"
-                    as="a"
-                    href={entity.originalUrl}
-                    target="_blank"
-                  >
-                    <ResponsiveImage
-                      key={entity.resized.urls._1x}
-                      placeholder={entity.placeholder.urls.src}
-                      srcs={[
-                        entity.resized.urls._1x,
-                        entity.resized.urls._2x,
-                        entity.resized.urls._3x,
-                      ]}
-                      aspectWidth={entity.resized.width}
-                      aspectHeight={entity.resized.height}
-                      maxWidth={entity.resized.width}
-                      maxHeight={entity.resized.height}
-                      alt={entity.name}
-                      indicator
-                    />
-                  </Box>
-                );
-
-              case "Text":
-                return (
-                  <Cell borderWidth={0} width="100%">
-                    <HTML html={simpleFormat(entity.body)} />
-                  </Cell>
-                );
-
-              default:
-                return <div>TODO</div>;
-            }
-          })()}
-        </Box>
-      </Stack>
+      <Joined direction="vertical">
+        <Joined className="detail-nav">
+          <ButtonLink
+            aria-keyshortcuts="Escape"
+            href={`/${collectionId}?index=${content.position}`}
+            onClick={navigate}
+          >
+            <Icon name="left" />
+            <Truncate>{title}</Truncate>
+          </ButtonLink>
+          <ActionMenu title={entity.name} actions={[action]} />
+          <Joined className="detail-arrows">
+            {neighbor(previous, "ArrowLeft")}
+            {neighbor(next, "ArrowRight")}
+          </Joined>
+        </Joined>
+        <Metadata metadata={metadata} />
+      </Joined>
+      <div className="detail">
+        {entity.__typename === "Image" ? (
+          <a
+            className="original"
+            href={entity.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Artwork
+              resized={entity.resized}
+              placeholder={preloaded ? undefined : entity.placeholder}
+              alt={entity.name}
+              indicator
+            />
+          </a>
+        ) : entity.__typename === "Text" ? (
+          <TextBody body={entity.body} />
+        ) : (
+          <ButtonLink href={action.href} onClick={navigate}>
+            {entity.name}
+          </ButtonLink>
+        )}
+      </div>
     </>
   );
-};
-
-const COLLECTION_CONTENT_QUERY = gql`
-  query CollectionContentQuery($collectionId: ID!, $id: ID!) {
-    root: object {
-      ... on Collection {
-        collection(id: $collectionId) {
-          id
-          slug
-          title
-          content(id: $id) {
-            id
-            next {
-              id
-            }
-            previous {
-              id
-            }
-            metadata
-            entity {
-              __typename
-              ... on Attachment {
-                id
-                name
-              }
-              ... on Text {
-                id
-                name: toString(length: 35, from: TAIL)
-                body
-              }
-              ... on Link {
-                id
-                name
-                url
-              }
-              ... on Collection {
-                id
-                slug
-                name
-              }
-              ... on Image {
-                ...Meta_image
-                id
-                name: toString(length: 35, from: CENTER)
-                originalUrl: url
-                width
-                height
-                placeholder: resized(width: 50, height: 50, blur: 10) {
-                  urls {
-                    src: _1x
-                  }
-                }
-                resized(width: 900, height: 900, quality: 85) {
-                  width
-                  height
-                  urls {
-                    _1x
-                    _2x
-                    _3x
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  ${META_IMAGE_FRAGMENT}
-`;
-
-export default withUrql(Show);
+}

@@ -1,17 +1,18 @@
-import { FC } from "react";
+import { Button, Joined, LoadingCell, Notice } from "@auspices/iris";
 import { Meta } from "./Meta";
-import { Loading as _Loading } from "@auspices/eos";
 
-type LoadingProps = {
-  title?: string;
-};
-
-export const Loading: FC<LoadingProps> = ({ title = "Loading" }) => {
+export function Loading({ failed = false }: { failed?: boolean }) {
   return (
     <>
-      <Meta title={title} />
-
-      <_Loading />
+      <Meta title={failed ? "Unavailable" : "Atlas"} />
+      {failed ? (
+        <Joined direction="vertical">
+          <Notice role="alert">Couldn’t load this page.</Notice>
+          <Button onClick={() => window.location.reload()}>Try again</Button>
+        </Joined>
+      ) : (
+        <LoadingCell role="status" aria-label="Loading" />
+      )}
     </>
   );
-};
+}

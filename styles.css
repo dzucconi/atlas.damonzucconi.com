@@ -1,0 +1,330 @@
+:root {
+  color-scheme: light dark;
+  --inset: 0rem;
+  --external: light-dark(#0000d9, #1c8bf2);
+}
+
+@media (min-width: 48em) {
+  :root {
+    --inset: 0.25rem;
+  }
+}
+
+@media (min-width: 62em) {
+  :root {
+    --inset: 0.75rem;
+  }
+}
+
+body {
+  margin: 0;
+  font-family: var(--iris-font);
+  background: var(--iris-background);
+  color: var(--iris-primary);
+}
+
+main {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: var(--inset);
+  display: flex;
+  flex-direction: column;
+}
+
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  z-index: 2;
+}
+
+.menu-trigger {
+  flex: 1;
+}
+.menu-trigger svg {
+  flex-shrink: 0;
+}
+.menu-trigger[data-state="open"] svg {
+  transform: rotate(180deg);
+}
+.collection {
+  gap: var(--iris-py);
+}
+.thumbnails {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.pagination .page-number {
+  flex: 1;
+  padding-inline: 0.25rem;
+}
+
+@media (max-width: 47.999em) {
+  .pagination .page-number:not([aria-current]) {
+    display: none;
+  }
+  .pagination > * {
+    padding-inline: min(var(--iris-px), 5vw);
+  }
+}
+
+/* Reserve a square preview and two caption lines plus metadata, even before data arrives. */
+.grid-item {
+  position: relative;
+  padding-bottom: 3.75rem;
+  min-width: 0;
+}
+
+.grid-item::before {
+  content: "";
+  display: block;
+  aspect-ratio: 1;
+}
+
+.grid-tile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tile-placeholder {
+  aspect-ratio: 1;
+  opacity: 0.45;
+}
+
+/* Iris removes the preview when the full image loads, including transparent images. */
+.iris-image:has(> .iris-preview) {
+  background: var(--iris-hint);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 1px solid;
+  border-radius: 4px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.text-preview,
+.miniatures {
+  mask-image: linear-gradient(to top, transparent, black 33%);
+}
+
+.text-preview {
+  border-color: var(--iris-hint);
+  white-space: pre-wrap;
+  padding: 0.25rem 0.5rem;
+}
+
+.link-preview {
+  color: var(--external);
+  justify-content: flex-end;
+}
+
+.link-preview > span {
+  border-top: 1px solid;
+}
+.attachment-preview {
+  color: var(--iris-secondary);
+}
+.attachment-preview > span {
+  border-bottom: 1px solid;
+}
+.link-preview > span,
+.attachment-preview > span,
+.collection-preview {
+  padding: 0.5rem 0.75rem;
+}
+.count {
+  color: var(--iris-secondary);
+  margin-bottom: 0.5rem;
+}
+.miniatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  overflow: hidden;
+}
+
+.miniatures > span {
+  aspect-ratio: 1;
+  overflow: hidden;
+  font-size: 0.25rem;
+  color: var(--iris-secondary);
+}
+
+.miniatures > :not([data-type="Image"]) {
+  border: 1px solid;
+  padding: 0.25rem;
+}
+.miniatures > [data-type="Link"] {
+  color: var(--external);
+}
+.miniatures > [data-type="Collection"] {
+  color: var(--iris-primary);
+}
+.miniatures > :not([data-type="Image"]) > span {
+  background: currentColor;
+}
+
+.detail-nav > :first-child {
+  max-width: 35%;
+}
+.detail-arrows {
+  flex-shrink: 0;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  /* Match the collection gap plus Iris FileLink's 2px and preview's 4px. */
+  padding-block: calc(var(--iris-py) + 6px);
+}
+@media (min-width: 48em) {
+  .detail {
+    justify-content: center;
+  }
+}
+.original {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.text-body {
+  max-width: 65ch;
+  white-space: pre-wrap;
+  padding: 0.75rem;
+}
+.inline-page {
+  gap: 4rem;
+}
+.inline-page .text-body {
+  font-size: 1.5rem;
+}
+.inline-page > div > dl {
+  max-width: 65ch;
+}
+.inline-page .text-body {
+  box-sizing: border-box;
+}
+.url {
+  overflow-wrap: anywhere;
+}
+.attachment {
+  width: min(100%, 18.75rem);
+  margin: auto;
+}
+
+.slideshow {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: color-mix(
+    in srgb,
+    var(--iris-primary) 10%,
+    var(--iris-background)
+  );
+  color: var(--iris-primary);
+}
+
+.frame {
+  flex: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--iris-background);
+  overflow: hidden;
+}
+
+@media (min-width: 30em) {
+  .frame {
+    margin: 50px;
+    border-radius: 0.5rem;
+  }
+}
+
+.slide-image {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background-size: cover;
+  background-position: center;
+}
+
+.slide-image .iris-image,
+.slide-image img:not(.iris-preview) {
+  height: 100%;
+  object-fit: contain;
+}
+.frame > a {
+  z-index: 1;
+}
+.slide-tap {
+  position: absolute;
+  inset: 0 50% 0 0;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.slide-tap + .slide-tap {
+  inset: 0 0 0 50%;
+}
+.iris-plain.slide-tap:focus-visible {
+  position: absolute;
+  outline-offset: -3px;
+}
+.slide-progress {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 1.25rem;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 55%), transparent);
+  pointer-events: none;
+}
+.slide-progress button {
+  flex: 1;
+  height: 1.5rem;
+  padding-inline: 1px;
+  pointer-events: auto;
+}
+.slide-track {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--iris-primary) 45%, transparent);
+}
+.slide-track > span {
+  display: block;
+  height: 100%;
+  background: var(--iris-primary);
+}
+.slide-fill {
+  transform-origin: left;
+  animation: slide-fill 5s linear both;
+}
+@keyframes slide-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
